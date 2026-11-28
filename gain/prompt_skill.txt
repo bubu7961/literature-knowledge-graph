@@ -1,0 +1,1 @@
+用 literature-knowledge-graph 技能分析下面三篇摘要（P1/P2/P3，见 inputs.md），按技能契约输出：实体表、关系表、至少 3 个真实查询及其证据、别名合并记录、冲突记录、无法确定项。每个节点/边都要带 source_id、paragraph_id 和原文短引。

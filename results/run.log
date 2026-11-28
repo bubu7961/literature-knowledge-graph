@@ -1,0 +1,11 @@
+== literature-knowledge-graph | package self-check ==
+skill file: SKILL.md
+PASS | frontmatter_present | YAML frontmatter block parsed
+PASS | name_kebab_case | name='literature-knowledge-graph'
+PASS | description_present | description length=100
+PASS | body_not_empty | body length=5870
+PASS | installs_as_skill | installed as <skills-dir>/literature-knowledge-graph/SKILL.md
+PASS | contract_declared | missing=none
+PASS | size_within_limit | 13044 bytes
+RESULT: ok | 7 checks
+report: results\report.json

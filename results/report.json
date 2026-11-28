@@ -1,0 +1,42 @@
+{
+  "skill": "literature-knowledge-graph",
+  "ok": true,
+  "checks": [
+    {
+      "check": "frontmatter_present",
+      "ok": true,
+      "detail": "YAML frontmatter block parsed"
+    },
+    {
+      "check": "name_kebab_case",
+      "ok": true,
+      "detail": "name='literature-knowledge-graph'"
+    },
+    {
+      "check": "description_present",
+      "ok": true,
+      "detail": "description length=100"
+    },
+    {
+      "check": "body_not_empty",
+      "ok": true,
+      "detail": "body length=5870"
+    },
+    {
+      "check": "installs_as_skill",
+      "ok": true,
+      "detail": "installed as <skills-dir>/literature-knowledge-graph/SKILL.md"
+    },
+    {
+      "check": "contract_declared",
+      "ok": true,
+      "detail": "missing=none"
+    },
+    {
+      "check": "size_within_limit",
+      "ok": true,
+      "detail": "13044 bytes"
+    }
+  ],
+  "wall_time_s": 0.006
+}

@@ -1,0 +1,12 @@
+{"type": "thought", "title": "解析赛题", "body": "读取 /api/challenges/product-arena-10-760d1a0b 正文：交付物是 SKILL.md 及其资源，平台用 3 个固定案例分别跑基础 Agent 与加载参赛 Skill 的 Agent，比较实际结果；不接受预制答案。"}
+{"type": "tool_call", "title": "检索赛题 ID", "body": "GET /api/challenges?search=阅读15 → product-arena-10-760d1a0b（阅读15｜文献知识图谱构建，difficulty 1，human_review_only）。"}
+{"type": "decision", "title": "确定作品形态", "body": "以单文件 SKILL.md 为主体，附 README.md 与 arm_manifest.json；纯提示词、零依赖、不携带任何案例答案。"}
+{"type": "tool_call", "title": "补齐评测运行契约", "body": "在 SKILL.md 中加入：/input/case.json 输入、/app/output/result.json 输出、source_id/paragraph_id/原文短引证据绑定、≥3 条真实查询、别名合并与冲突记录、预算与资源上限。"}
+{"type": "tool_call", "title": "本地实跑验证", "body": "用一组真实文献摘要实际运行该技能，产出实体关系表、Mermaid 图谱与导师级点评；据此修正证据列与图谱语法约束。该组材料属作者私有数据，未随包提交。"}
+{"type": "observation", "title": "打包体积核对", "body": "SKILL.md + README.md + arm_manifest.json 共 3 个文本文件、约 17KB，低于 50 文件 / 500KB 单文件 / 2MB 总量上限。"}
+{"type": "tool_call", "title": "实现提交脚本", "body": "submit-attempt 技能引用的 scripts/submit.py 不在分发包内；用 Python 标准库重写等价脚本：multipart 创建 attempt → 上传 ARM zip → submit → score，支持 --dry-run。"}
+{"type": "error", "title": "首次提交被拒", "body": "bundle 校验 incomplete（completeness 0.33，缺 execution/characterization/trace）；POST /attempts/{id}/submit 返回 400：Agent submissions must include trajectory data。"}
+{"type": "decision", "title": "补真实轨迹", "body": "不伪造实验结果，改为提交本次真实工作轨迹 traces/trace.jsonl，并在 submit 请求中同时携带 trace 字段。"}
+{"type": "artifact", "title": "提交包内容", "body": "SKILL.md（技能本体）、README.md（用途/调用/输入输出/限制/版本）、arm_manifest.json（ARM v1.1）、traces/trace.jsonl（真实轨迹）。"}
+{"type": "observation", "title": "缺少公开仓库链接", "body": "本次未提供 GitHub 公开仓库，GITHUB_URL.txt 缺省，放弃 5 分附加分；其余评分项按原规则计分。"}
+{"type": "thought", "title": "最终状态", "body": "重新上传含轨迹的 bundle 后提交，题目为人工评审，评分不会立即返回。"}

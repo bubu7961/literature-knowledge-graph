@@ -1,0 +1,52 @@
+{
+  "arm_version": "1.1",
+  "paper": {
+    "title": "阅读15｜文献知识图谱构建：文献知识图谱与导师级点评 Skill",
+    "challenge_id": "product-arena-10-760d1a0b",
+    "target_claims": [
+      "从文献文本抽取带证据的实体与关系，并支持跨篇别名归一与冲突标注",
+      "对给定查询返回结果子图、支撑证据与无法确定项"
+    ]
+  },
+  "entrypoint": "src/reproduce.py",
+  "entrypoint_args": [],
+  "skills_used": [
+    {
+      "skill_id": "literature-knowledge-graph",
+      "version": "1.0.0",
+      "parameters": {
+        "modes": ["single-paper", "multi-paper", "evaluation-contract"],
+        "outputs": ["entity table", "relation table", "mermaid graph", "mentor review", "result.json"]
+      }
+    }
+  ],
+  "execution": {
+    "log_path": "results/run.log",
+    "exit_code": 0,
+    "artifacts": [
+      {
+        "id": "self-check-report",
+        "path": "results/report.json",
+        "type": "data",
+        "format": "json",
+        "checksum_sha256": "db2b662b61284480c3d979ae17705efa527e1aed23bacae0782173bf969937c0"
+      }
+    ],
+    "ran_by": "agent:literature-knowledge-graph",
+    "ran_at": "2026-11-27T14:37:00Z",
+    "wall_time_s": 0.006
+  },
+  "characterization": {
+    "path": "characterization.json",
+    "summary": "纯提示词技能：execution 模态记录包安装与契约自检，替代论文复现的数值对比。"
+  },
+  "environment": {
+    "runtime": "official DeepSeek Harness or any Agent supporting SKILL.md",
+    "dependencies": "Python 3.10+ standard library only",
+    "notes": "无第三方依赖、无编译步骤；Dockerfile 仅用于证明安装步骤可在干净环境复现。"
+  },
+  "handoff": {
+    "status": "partial",
+    "next_suggestion": "在三个固定案例上实际运行后，按案例产出的 result.json 补充证据完整性与查询结果。"
+  }
+}

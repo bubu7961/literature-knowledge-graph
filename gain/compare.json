@@ -1,0 +1,43 @@
+{
+  "inputs": "3 public arXiv abstracts (2611.34938v1, 2611.34935v1, 2611.34928v1)",
+  "conditions": {
+    "A_baseline": {
+      "prompt": "gain/prompt_baseline.txt",
+      "output": "gain/baseline.md"
+    },
+    "B_skill": {
+      "prompt": "gain/prompt_skill.txt",
+      "output": "gain/skill.md"
+    }
+  },
+  "metrics": {
+    "A_baseline": {
+      "claims_with_source_id": 0,
+      "claims_with_paragraph_id": 0,
+      "claims_with_quote": 0,
+      "numeric_claims": 11,
+      "queries": 0,
+      "alias_merges": 0,
+      "conflict_records": 0,
+      "uncertainty_records": 0,
+      "contract_fields": 0
+    },
+    "B_skill": {
+      "entities": 15,
+      "relations": 12,
+      "relations_with_source_id": 12,
+      "evidence_coverage": 1.0,
+      "queries": 3,
+      "alias_merges": 3,
+      "conflict_records": 2,
+      "uncertainty_records": 3,
+      "contract_fields": 8
+    }
+  },
+  "notes": [
+    "证据覆盖率 = 带 source_id 的关系条数 / 关系总条数。",
+    "contract_fields 为 result.json 契约字段命中数（case_id/status/answer/evidence/queries/alias_merges/conflicts/uncertainty），满分 8。",
+    "数值断言数按正则统计，仅用于说明可核验信息的密度，不代表正确率。",
+    "所有计数由 tools/gain_metrics.py 从两份输出直接解析，可重跑复核。"
+  ]
+}

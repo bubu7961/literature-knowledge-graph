@@ -1,0 +1,77 @@
+{
+  "case_id": "demo-3-arxiv-abstracts",
+  "status": "success",
+  "note": "示例输出，用于演示 result.json 字段与证据绑定方式；不是平台固定案例的答案，也不冒充正式评测结果。",
+  "answer": "三篇摘要分别属于分词复杂度理论、视觉推理实证评估、LLM 数学推理数据构造；三者的研究对象、条件与指标不同，不可合并结论。带数值的结论集中在后两篇。",
+  "structured": {
+    "entities": [
+      {"id": "E1", "name": "分词 tokenisation", "type": "任务/问题", "source_id": "2611.34938v1", "paragraph_id": "abstract", "quote": "tokenisation is not in the APX complexity class"},
+      {"id": "E2", "name": "APX 复杂度类", "type": "理论/机制", "source_id": "2611.34938v1", "paragraph_id": "abstract", "quote": "not in the APX complexity class"},
+      {"id": "E4", "name": "直接分词 direct tokenisation", "type": "方法", "source_id": "2611.34938v1", "paragraph_id": "abstract", "quote": "direct and bottom-up tokenisation"},
+      {"id": "E7", "name": "视觉语言模型", "type": "模型", "source_id": "2611.34935v1", "paragraph_id": "abstract", "quote": "13 vision-language model and generator pairs"},
+      {"id": "E8", "name": "生成图像 generated helper", "type": "方法", "source_id": "2611.34935v1", "paragraph_id": "abstract", "quote": "whether a generated helper improves the answer"},
+      {"id": "E11", "name": "VSTAR", "type": "数据集/基准", "source_id": "2611.34935v1", "paragraph_id": "abstract", "quote": "On VSTAR ... lowers accuracy by 10.47 points"},
+      {"id": "E12", "name": "DART", "type": "方法", "source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "we propose Diverse Alternative Reasoning Traces"},
+      {"id": "E13", "name": "蒙特卡洛采样 MC sampling", "type": "方法（基线）", "source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "rare under independent Monte Carlo sampling"},
+      {"id": "E14", "name": "Llama-3.1-8B-Instruct", "type": "模型", "source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "Post-training Llama-3.1-8B-Instruct on traces mined by DART"}
+    ],
+    "relations": [
+      {"head": "E1", "relation": "不属于", "tail": "E2", "source_id": "2611.34938v1", "paragraph_id": "abstract", "quote": "tokenisation is not in the APX complexity class"},
+      {"head": "E4", "relation": "是…子情形", "tail": "E1", "source_id": "2611.34938v1", "paragraph_id": "abstract", "quote": "We prove this for direct and bottom-up tokenisation"},
+      {"head": "E8", "relation": "降低准确率", "tail": "E7", "source_id": "2611.34935v1", "paragraph_id": "abstract", "quote": "generation lowers mean accuracy by 3.7 percentage points"},
+      {"head": "E8", "relation": "降低准确率", "tail": "E11", "source_id": "2611.34935v1", "paragraph_id": "abstract", "quote": "lowers accuracy by 10.47 points"},
+      {"head": "E12", "relation": "改进", "tail": "E13", "source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "recovers 37% more problems than MC sampling"},
+      {"head": "E12", "relation": "降低单条成本", "tail": "被接受轨迹", "source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "cost per accepted trace is 30% lower"},
+      {"head": "E14", "relation": "由…后训练", "tail": "E12 挖出的轨迹", "source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "Post-training Llama-3.1-8B-Instruct on traces mined by DART"}
+    ]
+  },
+  "evidence": [
+    {"source_id": "2611.34938v1", "paragraph_id": "abstract", "locator": "arXiv abstract, sentence 1", "quote": "tokenisation is not in the APX complexity class"},
+    {"source_id": "2611.34935v1", "paragraph_id": "abstract", "locator": "arXiv abstract, sentence 4", "quote": "generation lowers mean accuracy by 3.7 percentage points"},
+    {"source_id": "2611.34928v1", "paragraph_id": "abstract", "locator": "arXiv abstract, sentence 5", "quote": "recovers 37% more problems than MC sampling"}
+  ],
+  "queries": [
+    {
+      "question": "三篇里哪些结论带可核验数值？",
+      "answer": "P2（3.7 个百分点、10.47 点、10 个任务中 9 个下降）与 P3（37%、30%、六项评估中五项）；P1 无数值，只有复杂度断言。",
+      "evidence": [
+        {"source_id": "2611.34935v1", "paragraph_id": "abstract", "quote": "lowers mean accuracy by 3.7 percentage points"},
+        {"source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "recovers 37% more problems"}
+      ],
+      "undetermined": ["P1 未给常数因子具体数值"]
+    },
+    {
+      "question": "哪些方法被当作对照基线？",
+      "answer": "P3 以独立蒙特卡洛采样为基线，比较条件为相同生成轨迹数；P2 以无生成图像为基线。",
+      "evidence": [
+        {"source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "at a matched number of generated traces"},
+        {"source_id": "2611.34935v1", "paragraph_id": "abstract", "quote": "stay below their no-generation baselines"}
+      ],
+      "undetermined": ["P2 未说明基线的具体模型版本"]
+    },
+    {
+      "question": "三篇是否共享同一研究对象或可合并的结论？",
+      "answer": "不共享。P1 是分词复杂度理论，P2 是视觉问答中的图像生成，P3 是数学推理轨迹挖掘；共享上位词“语言模型”，但对象、条件、指标不同，不合并结论。",
+      "evidence": [
+        {"source_id": "2611.34938v1", "paragraph_id": "abstract", "quote": "no polynomial-time algorithm can find a tokeniser"},
+        {"source_id": "2611.34935v1", "paragraph_id": "abstract", "quote": "we test whether a generated helper improves the answer"},
+        {"source_id": "2611.34928v1", "paragraph_id": "abstract", "quote": "we propose Diverse Alternative Reasoning Traces"}
+      ],
+      "undetermined": []
+    }
+  ],
+  "alias_merges": [
+    {"merged": "LLM", "variants": ["large language models (LLMs)", "LLM"], "basis": "2611.34928v1 同句定义"},
+    {"merged": "MC 采样", "variants": ["Monte Carlo (MC) sampling", "MC sampling"], "basis": "2611.34928v1 括号定义"},
+    {"merged": "分词过程", "variants": ["tokenisation", "tokeniser"], "basis": "任务对象与其执行者，语义指向一致"}
+  ],
+  "conflicts": [
+    {"id": "C1", "conflict": "P2 结论（生成图像平均降低准确率）与“生成图像有助推理”的常见预期相反", "handling": "保留原文结论并标注，不改写为正面结论"},
+    {"id": "C2", "conflict": "三篇共用“语言模型”一词但对象不同", "handling": "不合并节点、不跨论文合成结论"}
+  ],
+  "uncertainty": [
+    "P1 常数因子取值与近似算法下界未给出",
+    "P2 未给方差、置信区间与显著性检验",
+    "P3 “highest point estimate” 未给显著性，成本为 estimated"
+  ]
+}
