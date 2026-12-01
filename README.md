@@ -1,101 +1,196 @@
-# literature-knowledge-graph · 文献知识图谱与导师级点评
+# term-lock-translator
 
-把一个文献包（摘要、段落、章节，或 `.docx` / `.pdf` / `.txt` / `.md` / `.csv` 文件）转成**可回查的实体—关系图谱**，并给出能直接用于开题、综述和投稿判断的点评。
+**把“术语一致、段落完整、数字/公式/否定不被改动”从口头承诺，变成可机器核查的交付物。**
 
-- **作品类型**：纯提示词 Skill（单文件 `SKILL.md`），零第三方依赖、零 API Key
-- **适用 Agent**：官方 DeepSeek Harness，或任何支持 `SKILL.md` 技能加载的 Agent
-- **参赛题目**：阅读15｜文献知识图谱构建
+面向科研长文献的术语锁定式翻译 Skill。不是又一个“翻译提示词”，而是一条带交付物、带门禁、带自检报告的流水线。
 
-## 它做什么
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB)
+![Tests](https://img.shields.io/badge/tests-10%20passed-2E7D32)
+![License](https://img.shields.io/badge/license-MIT-1F3864)
 
-| 能力 | 产物 |
+---
+
+## 为什么需要它
+
+科研人员用 AI 翻长文献，最怕的不是“翻错一句”，而是：
+
+1. **术语前后不一致**：前面“神经网络”，后面“类神经网”；
+2. **长文漏段/并段**：40 页论文翻完，少了两段没人发现；
+3. **数字、单位、公式被“顺手优化”**：85% 变 85，`pH < 3` 变 `pH > 3`，否定词消失。
+
+普通 Agent 的失败模式是：**翻得挺通顺，但错了你不知道。**
+term-lock-translator 的目标不是“保证翻得更好”，而是**保证翻错时不会静默通过**。
+
+---
+
+## 四层锁定
+
+| 层 | 机制 | 解决什么 |
+|---|---|---|
+| 术语锁 | 翻译前扫描全文，生成 `glossary.csv`；一个术语只允许一个锁定译名，并登记禁用变体 | 前后译名漂移 |
+| 段落锁 | 全文分配 `P0001…Pxxxx`，记录段首、字符数与哈希；禁止合并、拆分、重排、省略 | 长文漏段 |
+| 字符锁 | 数字、单位、公式、引用、专名先替换为 `⟦N001⟧` 占位符，译后还原并逐项核对 | 数字/公式被改动 |
+| 语义锁 | 否定词（not/never/without）、情态词（may/likely）、限定词单独列为检查项 | 否定丢失、推测变断言 |
+
+---
+
+## 真实论文 A/B：我们如实报告
+
+测试语料：Science Immunology、Science、Science Robotics 三篇 2026 年论文的“摘要 + 引言前 2–3 段”，共 **9 段 / 1,263 词**。
+对照：普通提示词 **6 次**独立运行（每篇 2 次）vs Skill 全流程 **3 次**交付。
+
+| 指标 | 普通基线 | Skill | 结论 |
+|---|---:|---:|---|
+| 硬性机器审计通过 | 5 / 6 | 3 / 3 | Skill 占优 |
+| 跨运行术语同形率 | **45.0%**（9/20） | **100%**（20/20） | Skill 占优 |
+| 数字/编号保留 | 57 / 57 | 57 / 57 | 平 |
+| 段落对齐 | 9 / 9 | 9 / 9 | 平 |
+| 领域术语硬错误 | 1 处（治疗指数→治疗窗） | 0 处 | Skill 占优 |
+| 可复核产物 | 0 | 36 份（12/篇） | Skill 占优 |
+
+**必须说清楚的两件事：**
+
+- 这份数据**不支持“字面准确率碾压”**。57 个数字/编号双方全保留，9/9 段落双方全对齐。当前模型对显式数字和短段落已经很强。
+- Skill 的确定性增益在**稳定性与可审计性**：基线每跑一次都在重新选术语（同形率 45.0%），Skill 把选择提前写死（100%）；基线把 `therapeutic index` 译成“治疗窗”，Skill 的 C6 在交付前直接判 FAIL。
+
+> 最终报告不采用 50%，但在口径说明里记录它为什么被修正：初版按“译名集合 + 子串匹配”统计，会把 `标准治疗方案` 误算成 `标准治疗`、把单次运行内的多种写法合并，得到虚高的 50.0%。改用**逐次出现序列**口径后为 **45.0%（9/20）**，误差原因写进了报告正文。
+
+完整数据与逐条解释见 [GAIN_Report.pdf](deliverables/GAIN_Report.pdf)（9 页）。
+
+---
+
+## 交付物
+
+| 文件 | 内容 |
 |---|---|
-| 实体抽取 | 实体表：编号、实体、类型、原文依据 |
-| 关系抽取 | 关系表：头实体、关系、尾实体、依据；推断边单独标注且 ≤3 条 |
-| 别名归一 | 全称/缩写/中英名/型号合并并留痕；同名不同义不合并 |
-| 可视化 | Mermaid 拓扑图（严格语法约束），或直接渲染 PNG |
-| 证据绑定 | 每个节点/边可回到 `source_id` + `paragraph_id` + 原文短引 |
-| 深度点评 | 画像、证据分级、枢纽/桥梁、冲突归因、选题切口、10 分钟版 |
-| 汇总交付 | Word/PDF 报告，图谱内嵌 |
+| [GAIN_Report.docx](deliverables/GAIN_Report.docx) / [.pdf](deliverables/GAIN_Report.pdf) | 真实论文 A/B 报告：实验设计、机器审计、术语稳定性、失败案例、局限 |
+| [Bilingual_Sample.docx](deliverables/Bilingual_Sample.docx) / [.pdf](deliverables/Bilingual_Sample.pdf) | 三篇论文“摘要 + 引言”双语对照，P0001 编号，术语表节选 |
+| `examples/real-papers/` | 每篇的源文、双语稿、术语表、QA 报告、基线运行与审计结果 |
+| `docs/archive/short-abstract/` | 早期 54 词短摘要实验（已归档，仅作演进记录） |
+
+---
 
 ## 快速开始
 
-1. **安装**：把 `SKILL.md` 复制到技能目录
+```bash
+pip install -r requirements.txt
 
-   ```
-   <skills-dir>/literature-knowledge-graph/SKILL.md
-   ```
+# 1) 输入整理：PDF / DOCX / TXT / MD → 带 P0001 编号的源文
+python scripts/prepare_document.py \
+  --input paper.pdf \
+  --out-dir work/corpus/paper
 
-   DeepSeek Harness 用户目录为 `~/.dsh/skills/`（Windows：`C:\Users\<你>\.dsh\skills\`）。
+# 2) 翻译（由 Agent 按 SKILL.md 执行，产出 glossary.csv / bilingual.md）
 
-2. **使用**：在对话里直接给材料
+# 3) 机器审计：段落 / 数字 / 占位符 / 单位 / 否定 / 术语
+python scripts/check_translation.py \
+  --source work/corpus/paper/source.txt \
+  --translation work/corpus/paper/bilingual.md \
+  --glossary work/corpus/paper/glossary.csv \
+  --report work/corpus/paper/qa_check.md \
+  --json work/corpus/paper/qa_check.json
+```
 
-   ```
-   用文献知识图谱技能分析这几篇摘要：<粘贴文本，或给出文件>
-   ```
+`check_translation.py` 只用标准库；`prepare_document.py` 仅在处理 PDF 时需要 PyMuPDF，TXT/MD/DOCX 不需要。
 
-3. **评测模式**：当输入目录存在 `/input/case.json` 时，Skill 自动进入运行契约——读 `/input` 实际文件，
-   产出 `/app/output/result.json`（字段见下）。
+### 退出码
+
+- `0`：PASS 或仅 WARN
+- `1`：FAIL（段落/数字/占位符/术语禁用变体等硬性项未通过）
+- `2`：输入错误
+
+---
 
 ## 目录结构
 
+```text
+term-lock-translator/
+├── SKILL.md                  # 核心说明书（Agent 执行入口）
+├── README.md
+├── requirements.txt
+├── scripts/
+│   ├── prepare_document.py   # PDF/DOCX/TXT/MD → P0001 段落
+│   └── check_translation.py  # 段落/数字/占位符/单位/否定/术语审计
+├── tests/
+│   └── test_check_translation.py   # 10 个回归测试
+├── examples/
+│   └── real-papers/
+│       ├── sciimmunol/
+│       ├── science/
+│       └── scirobotics/
+├── deliverables/
+│   ├── GAIN_Report.docx / .pdf
+│   └── Bilingual_Sample.docx / .pdf
+└── docs/
+    ├── data/                   # summary.json / term_analysis_v2.json
+    └── archive/short-abstract/ # 早期 54 词实验
 ```
-SKILL.md                 技能本体（安装即复制这一个文件）
-README.md                本文件
-arm_manifest.json        ARM v1.1 manifest（入口、技能、执行证据）
-characterization.json    与论文复现型提交的差异说明
-Dockerfile               证明安装与自检可在干净环境复现
-requirements.txt         无第三方依赖
-src/reproduce.py         包自检：frontmatter / 安装 / 契约字段 / 体积
-results/                 自检的真实运行日志与报告
-traces/trace.jsonl       构建过程的真实轨迹
-gain/                    使用增益对照实验（同输入 A/B）
-outputs/result-example.json  示例产物（非正式案例答案）
-tools/gain_metrics.py    重算 gain/compare.json 的脚本
-```
 
-## 使用增益（同输入对照）
+---
 
-材料为三篇公开 arXiv 摘要，条件 A 不加载 Skill、条件 B 加载 Skill，各一轮：
+## 自检清单（C1–C10）
 
-| 指标 | A 基础 | B Skill |
+| 编号 | 检查项 | 判定 |
 |---|---|---|
-| 带 `source_id` 的断言 | 0 | 12 |
-| 证据覆盖率 | 0% | **100%** |
-| 可执行查询 | 0 | 3 |
-| 别名合并 / 冲突记录 | 0 / 0 | 3 / 2 |
-| `result.json` 契约字段 | 0/8 | **8/8** |
+| C1 | 段落对齐 | 源段数 vs 译段数、编号连续性 |
+| C2 | 数字保留 | 逐段多重集；缺失与新增都 FAIL |
+| C3 | 单位保留 | `%`、`°C`、`pH` 等；辅助 WARN |
+| C4 | 公式 | 占位符/公式串核对 |
+| C5 | 否定与情态 | 否定丢失 WARN，转人工 |
+| C6 | 术语一致性 | 命中禁用变体 FAIL |
+| C7 | 结构 | 标题、列表、表格、图表编号 |
+| C8 | 占位符残留 | 有残留即 FAIL |
+| C9 | 长度异常 | 译/源字符比异常提示漏译/扩写 |
+| C10 | 专名与参考文献 | 不译、不改写 |
 
-结论与局限见 [`gain/GAIN.md`](gain/GAIN.md)：**增益不在"知道得更多"，而在"每条结论都能回到原文、并能被追问"**。
-本对照是同模型单次运行、非盲评，不等同于平台固定案例的权威评测。
+交付门槛：**C1、C2、C4、C8 任一 FAIL ⇒ 禁止交付**；其余 WARN 必须进入人工确认清单。
 
-## 评测契约（result.json）
+---
 
-| 字段 | 说明 |
+## 故障注入：检查器不是只会说 PASS
+
+| 注入事故 | 检查器反应 |
 |---|---|
-| `case_id` | 原样回填输入标识 |
-| `status` | `success` / `partial` / `cannot_answer` / `refused` |
-| `evidence[]` | `source_id`、`paragraph_id`、`quote`、`locator` |
-| `queries[]` | ≥3 个真实查询：问题、子图、证据、无法确定项 |
-| `alias_merges[]` | 合并了什么、依据是什么 |
-| `conflicts[]` | 源内冲突与不得合并的不同对象 |
-| `uncertainty[]` | 未报告、无法判断的项 |
+| 删掉一段（源 3 段 / 译 2 段） | C1 FAIL |
+| 删掉 `85%` | C2 FAIL + C3 WARN |
+| `1,024` 写成未还原占位符 | C8 FAIL + C2 FAIL |
+| “未表现出”改成“表现出” | C5 WARN（转人工） |
 
-## 自检与复现
+4/4 检出。详见 `docs/archive/short-abstract/ab-test/fault_injection/`。
+
+---
+
+## 测试
 
 ```bash
-python src/reproduce.py     # 7 项包检查，输出 results/report.json，退出码 0
-python tools/gain_metrics.py  # 重算 gain/compare.json
+python -m unittest discover -s tests -v
+# Ran 10 tests ... OK
 ```
 
-## 限制
+覆盖：干净译文通过、漏段、编号跳号、丢数字、数字格式等价、占位符残留、否定丢失、单位丢失、术语禁用变体。
 
-- 不检索、不下载文献，只处理给定材料。
-- 扫描版 PDF 无文本层时需要 OCR 或补充文字。
-- 输入少于约 80 字或多篇少于 3 篇时，结论稳定性下降。
-- 证据定位到段落级（组织方 JATS `paragraph_id`），不提供像素或页面坐标。
+---
 
-## 材料与许可
+## 边界与不做的事
 
-- 代码与文档：MIT，见 [LICENSE](LICENSE)。
-- `gain/inputs.md` 中的三篇摘要引自公开 arXiv 预印本（`2611.34938v1`、`2611.34935v1`、`2611.34928v1`），版权归原作者，此处仅用于可复现的对照实验并保留出处。
+- **不猜公式**：PDF 中表格/公式为图片或乱码时，保留 `[图片公式/表格，需人工处理]`，宁缺毋滥。
+- **不合并/拆分段落**：编号是交付契约的一部分。
+- **不静默处理歧义**：`H-NUM / H-TERM / H-AMB / H-SRC / H-STRUCT` 五类标记，必须进人工确认清单。
+- **不把“润色/改写/缩写”混进翻译**：超出范围，另开任务。
+
+---
+
+## 局限
+
+- 本次 A/B 只测“摘要 + 引言”，不是整篇 18 页论文；长文跨章节漂移尚未量化。
+- 每篇基线 2 次、Skill 1 次；Skill 的 100% 由术语表“设计保证”，不是多轮统计结果。
+- 术语同形率把可接受同义译法也算不同；真实评审应补充“可接受变体”白名单。
+- 中文译文尚未经过领域作者盲审。
+
+下一步建议：5 篇整论文 × 3 次运行 × 3 名盲评，报告术语一致率、数字召回、否定保留、段落完整率与审稿耗时。
+
+---
+
+## License
+
+MIT © 2026 term-lock-translator contributors
