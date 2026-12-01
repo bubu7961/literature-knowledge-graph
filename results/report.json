@@ -20,7 +20,7 @@
     {
       "check": "body_not_empty",
       "ok": true,
-      "detail": "body length=5870"
+      "detail": "body length=6809"
     },
     {
       "check": "installs_as_skill",
@@ -35,8 +35,8 @@
     {
       "check": "size_within_limit",
       "ok": true,
-      "detail": "13044 bytes"
+      "detail": "14899 bytes"
     }
   ],
-  "wall_time_s": 0.006
+  "wall_time_s": 0.009
 }
